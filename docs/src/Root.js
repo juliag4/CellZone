@@ -8,6 +8,8 @@ AddStyle(`
         height: 100vh;
         margin: 0;
         font-family: sans-serif;
+        touch-action: none; 
+        user-select: none;
     }
 
     game-root .title-menu-view{
@@ -84,7 +86,8 @@ class Root extends HTMLElement{
         const titleMenuView = this.querySelector('.title-menu-view');
         const game = this.querySelector('game-core');
                         
-        this.querySelector('.single-player').addEventListener('click', () => {
+        this.querySelector('.single-player').addEventListener('click', (e) => {
+            e.preventDefault();
             titleMenuView.classList.add('hidden');
             game.classList.remove('hidden');
             game.startSinglePlayerGame();
@@ -100,7 +103,6 @@ class Root extends HTMLElement{
         this.addEventListener('gameOver', () => {
            titleMenuView.classList.remove('hidden');
            game.classList.add('hidden');
-           //window.location.reload();
         });
     };
 };

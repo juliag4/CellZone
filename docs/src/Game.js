@@ -11,6 +11,8 @@ AddStyle(`
         font-family: sans-serif;
         width: 100vw;
         height: 100vh;
+        touch-action: none; 
+        user-select: none;
     }
 
     canvas{
@@ -18,6 +20,7 @@ AddStyle(`
         object-fit: contain;
     }
 `);
+
 
 const fontSettings = {
   family: "sans-serif",
@@ -48,10 +51,18 @@ export default class Game extends HTMLElement{
         this.gameState = new GameState();
 
         this.gameUpdate = this.gameUpdate.bind(this);
-    }
+    };
     
     startSinglePlayerGame(){
-        // TODO: remove event listeners
+        if(gameController){ gameController.abort(); }
+            
+        gameController = new AbortController();
+        const { signal } = gameController;
+        
+        this.canvas.width = window.innerWidth;
+        this.canvas.height = window.innerHeight;
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        
         this.gameState.playerId = '1';
         
         this.gameState.addPlayer('1');
@@ -62,23 +73,29 @@ export default class Game extends HTMLElement{
         
         const player = this.gameState.players['1'];
         
-        this.canvas.addEventListener('mousemove', (e) => {
+        this.canvas.addEventListener('pointermove', (e) => {
             player.mouseX = e.clientX;
             player.mouseY = e.clientY;
             
             player.calculateMoves(e.clientX, e.clientY);
             player.calculateView(this.canvas.width, this.canvas.height);
             player.adjustView(this.canvas.width, this.canvas.height, this.gameState.mapWidth, this.gameState.mapHeight);
-        });
+        }, { signal });
         
         this.addEventListener('gameOver', () => {
             this.gameState.deletePlayer('1');
-        });
+        }, { signal });
+        
+        window.addEventListener('resize', () => {
+            this.resize()
+        }, { signal });
         
         this.gameState.generateFoodCollection();
         
+        this.resize();
+        
         requestAnimationFrame(this.gameUpdate);
-    }
+    };
     
     startMultiplayerGame(){
         if(gameController){ gameController.abort(); }
@@ -92,13 +109,6 @@ export default class Game extends HTMLElement{
         
         let playerNum = 0;
         
-        /*if(socket && socket.connected) {
-            console.log("Socket already exists");
-            return;
-        }
-        socket = io({
-            transports: ["websocket"] 
-        });*/
         console.log('Starting multiplayer game');
                 
         socket.emit('join', document.querySelector('.username').value);
@@ -130,7 +140,7 @@ export default class Game extends HTMLElement{
                 
         // Event listeners that will emit events so the gamestate object in the server is updated
         
-        this.canvas.addEventListener('mousemove', (e) => {
+        this.canvas.addEventListener('pointermove', (e) => {
             socket.emit('mouse-move', e.clientX, e.clientY, this.canvas.width, this.canvas.height);
         }, { signal });
         
@@ -150,7 +160,14 @@ export default class Game extends HTMLElement{
             socket.emit('collision-update', e.detail.largePlayerId, e.detail.smallPlayerId, e.detail.smallPlayerArea);
         }, { signal });
         
+        this.resize();
+        
         requestAnimationFrame(this.gameUpdate);
+    };
+    
+    resize(){
+        this.canvas.width = window.innerWidth;
+        this.canvas.height = window.innerHeight;
     };
         
     gameUpdate(currentTime){
@@ -377,7 +394,7 @@ export default class Game extends HTMLElement{
             player.view = {x: 0, y: 0};
         }
         
-        if(gameController) {
+        if(gameController){
             gameController.abort();
             gameController = null;
         }
@@ -385,6 +402,7 @@ export default class Game extends HTMLElement{
         this.ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
         const gameOverEvent = new CustomEvent('gameOver', { bubbles: true });
         this.dispatchEvent(gameOverEvent);
+        socket.close();
     }
 }
 customElements.define('game-core', Game);
