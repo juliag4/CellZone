@@ -72,7 +72,7 @@ class Root extends HTMLElement{
         super();
         this.innerHTML = `
             <div class="title-menu-view">
-                <div class="header">Chonk Online</div>
+                <div class="header">Cell Zone</div>
                 <div class="input-button-container">
                     <input class="username input-button" placeholder="Name" spellcheck="false"></input>
                     <button class="single-player input-button">Single Player Mode</button>
